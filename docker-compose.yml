@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: docusense
+      POSTGRES_PASSWORD: docusense_password
+      POSTGRES_DB: docusense
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docusense"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  docusense:
+    build:
+      context: ..
+      dockerfile: doc-intelligence-studio/Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgresql://docusense:docusense_password@postgres:5432/docusense?schema=public
+      CORS_ORIGIN: http://localhost:3001
+      DOCUMENT_STORAGE_DIR: /app/storage/documents
+      PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK: "True"
+    volumes:
+      - document_storage:/app/storage/documents
+      - paddle_models:/root/.paddlex
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  document_storage:
+  paddle_models:
