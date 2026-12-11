@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  name      String?
+  role      String     @default("user")
+  createdAt DateTime   @default(now())
+  documents Document[]
+  scanJobs  ScanJob[]
+}
+
+model Document {
+  id                String              @id @default(uuid())
+  userId            String
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  originalFilename  String
+  mimeType          String
+  fileSizeBytes     Int
+  pageCount         Int                 @default(1)
+  fileHash          String
+  storedFilename    String
+  actualCategory    String?
+  predictedCategory String?
+  uploadTimestamp   DateTime            @default(now())
+  scanJobs          ScanJob[]
+
+  @@unique([userId, fileHash])
+  @@index([userId, uploadTimestamp])
+  @@index([predictedCategory])
+}
+
+model ScanJob {
+  id                  String               @id @default(uuid())
+  documentId          String
+  document            Document             @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  userId              String
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  modelId             String
+  status              String               @default("running")
+  ocrText             String?
+  rawResultJson       Json?
+  processingSeconds   Float?
+  peakRssMb           Float?
+  errorMessage        String?
+  createdAt           DateTime             @default(now())
+  completedAt         DateTime?
+  extractedFields     ExtractedField[]
+  billItems           BillItem[]
+  financialValidation FinancialValidation?
+  historyEvents       ProcessingHistory[]
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model ExtractedField {
+  id                String  @id @default(uuid())
+  scanJobId         String
+  scanJob           ScanJob @relation(fields: [scanJobId], references: [id], onDelete: Cascade)
+  fieldKey          String
+  fieldValue        String?
+  rawText           String?
+  confidence        Float?
+  sourcePage        Int     @default(1)
+  extractionMethod  String?
+  needsVerification Boolean @default(false)
+
+  @@index([scanJobId])
+}
+
+model BillItem {
+  id          String  @id @default(uuid())
+  scanJobId   String
+  scanJob     ScanJob @relation(fields: [scanJobId], references: [id], onDelete: Cascade)
+  pageNumber  Int     @default(1)
+  rowIndex    Int
+  sl          String?
+  description String?
+  quantity    Int?
+  unitPrice   Float?
+  lineTotal   Float?
+  mathValid   Boolean @default(false)
+
+  @@index([scanJobId])
+}
+
+model FinancialValidation {
+  id                    String  @id @default(uuid())
+  scanJobId             String  @unique
+  scanJob               ScanJob @relation(fields: [scanJobId], references: [id], onDelete: Cascade)
+  validationStatus      String
+  subtotal              Float?
+  discount              Float?
+  tax                   Float?
+  additionalCharges     Float?
+  grandTotal            Float?
+  sumOfLineTotals       Float?
+  sumMatchesSubtotal    Boolean @default(false)
+  grandTotalFormulaOk   Boolean @default(false)
+  discrepanciesJson     Json?
+}
+
+model ProcessingHistory {
+  id        String   @id @default(uuid())
+  scanJobId String
+  scanJob   ScanJob  @relation(fields: [scanJobId], references: [id], onDelete: Cascade)
+  stage     String
+  status    String
+  message   String?
+  createdAt DateTime @default(now())
+
+  @@index([scanJobId, createdAt])
+}
