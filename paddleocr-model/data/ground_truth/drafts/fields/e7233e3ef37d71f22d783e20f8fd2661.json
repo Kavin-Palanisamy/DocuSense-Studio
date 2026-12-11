@@ -1,0 +1,19 @@
+{
+  "document_id": "e7233e3ef37d71f22d783e20f8fd2661",
+  "folder_category": "electricity",
+  "actual_category": "electricity",
+  "model_predicted_category": null,
+  "language": "hi+en",
+  "business_name": "मध्यप्रदेश पश्चिम क्षेत्र विद्युत वितरण कंपनी लिमिटेड (Urjas Electricity Bill)",
+  "business_address": "Khandwa City Division, Khandwa MP",
+  "bill_number": "221855157461",
+  "bill_date": "05-Mar-2020",
+  "customer_name": "ASHFAK AHMAD JUBERI",
+  "items": [],
+  "subtotal": 131.0,
+  "discount": null,
+  "tax": null,
+  "additional_charges": 92.0,
+  "grand_total": 223.0,
+  "draft_status": "pending_manual_verification"
+}

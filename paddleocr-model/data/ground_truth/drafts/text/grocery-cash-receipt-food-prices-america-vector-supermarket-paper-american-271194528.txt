@@ -1,0 +1,19 @@
+SUPERMARKET
+Store #123
+San Diego, CA
+=========
+Large Eggs 6.17
+Milk 1.80
+Cottage Cheese 1.64
+Natural Yogurt 1.20
+Cherry Tomatoes 1lb 3.82
+Bananas 1lb 0.68
+Aubergine 2.15
+Cheese Crackers 2.44
+Chocolate Cookies 2.29
+Canned Tuna 12pk 11.98
+Chicken Breast 6.79
+Toilet Paper 8.84
+Baby Wipes 2.99
+TOTAL $52.79
+=========

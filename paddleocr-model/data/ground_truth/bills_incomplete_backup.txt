@@ -1,0 +1,6 @@
+Brand name 
+lorem ipsum dolor  $50
+pellentesque id neque ligula   $20
+interdum    $10
+vivmus     $90
+total  $220

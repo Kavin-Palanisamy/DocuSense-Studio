@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BillGroundTruth",
+  "type": "object",
+  "required": [
+    "document_id",
+    "verified_category",
+    "document_type",
+    "language",
+    "business_name",
+    "business_address",
+    "bill_number",
+    "bill_date",
+    "customer_name",
+    "items",
+    "subtotal",
+    "discount",
+    "tax",
+    "additional_charges",
+    "grand_total"
+  ],
+  "properties": {
+    "document_id": { "type": "string" },
+    "verified_category": {
+      "type": "string",
+      "enum": ["hospital", "medical", "supermarket", "restaurant", "electricity"]
+    },
+    "document_type": { "type": "string" },
+    "language": { "type": "string", "enum": ["en", "ta", "en+ta"] },
+    "business_name": { "type": ["string", "null"] },
+    "business_address": { "type": ["string", "null"] },
+    "bill_number": { "type": ["string", "null"] },
+    "bill_date": { "type": ["string", "null"] },
+    "customer_name": { "type": ["string", "null"] },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["description", "quantity", "unit_price", "line_total"],
+        "properties": {
+          "description": { "type": ["string", "null"] },
+          "quantity": { "type": ["number", "null"] },
+          "unit_price": { "type": ["number", "null"] },
+          "line_total": { "type": ["number", "null"] }
+        }
+      }
+    },
+    "subtotal": { "type": ["number", "null"] },
+    "discount": { "type": ["number", "null"] },
+    "tax": { "type": ["number", "null"] },
+    "additional_charges": { "type": ["number", "null"] },
+    "grand_total": { "type": ["number", "null"] }
+  }
+}

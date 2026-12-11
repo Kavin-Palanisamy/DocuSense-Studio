@@ -1,0 +1,19 @@
+ABC HOSPITAL
+123 HealthCare Avenue, Chennai
+Bill No: INV-2026-0042
+Date: 06-12-2026
+Patient Name: Kavin
+Description
+Amount (INR)
+Consultation Fee
+500.00
+Medicine
+1200.00
+Laboratory Tests
+800.00
+Subtotal:
+2500.00
+Tax (0%):
+0.00
+TOTAL AMOUNT:
+2500.00

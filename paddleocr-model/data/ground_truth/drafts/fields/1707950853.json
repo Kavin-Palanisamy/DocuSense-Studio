@@ -1,0 +1,22 @@
+{
+  "document_id": "1707950853",
+  "folder_category": "restaurant",
+  "actual_category": "restaurant",
+  "model_predicted_category": null,
+  "language": "en",
+  "business_name": "HOTEL CITY LITE",
+  "business_address": "Malad west Mumbai Maharashtra",
+  "bill_number": "7723",
+  "bill_date": "12 Jul 2023",
+  "customer_name": "RAJNISH UPADHYAY",
+  "items": [
+    { "description": "Panner masala", "quantity": 1, "unit_price": 180.0, "line_total": 180.0 },
+    { "description": "Butter Naan", "quantity": 3, "unit_price": 50.0, "line_total": 150.0 }
+  ],
+  "subtotal": 329.5,
+  "discount": null,
+  "tax": 16.5,
+  "additional_charges": null,
+  "grand_total": 346.0,
+  "draft_status": "pending_manual_verification"
+}

@@ -1,0 +1,42 @@
+{
+  "document_id": "bills",
+  "verified_category": "medical",
+  "document_type": "general_invoice",
+  "language": "en",
+  "business_name": "Brand Name",
+  "business_address": null,
+  "bill_number": "52148",
+  "bill_date": "01 / 02 / 2020",
+  "customer_name": "Dwyane Clark",
+  "items": [
+    {
+      "description": "Lorem Ipsum Dolor",
+      "quantity": 1,
+      "unit_price": 50.0,
+      "line_total": 50.0
+    },
+    {
+      "description": "Pellentesque id neque ligula",
+      "quantity": 3,
+      "unit_price": 20.0,
+      "line_total": 60.0
+    },
+    {
+      "description": "Interdum et malesuada fames",
+      "quantity": 2,
+      "unit_price": 10.0,
+      "line_total": 20.0
+    },
+    {
+      "description": "Vivamus volutpat faucibus",
+      "quantity": 1,
+      "unit_price": 90.0,
+      "line_total": 90.0
+    }
+  ],
+  "subtotal": 220.0,
+  "discount": null,
+  "tax": 0.0,
+  "additional_charges": null,
+  "grand_total": 220.0
+}

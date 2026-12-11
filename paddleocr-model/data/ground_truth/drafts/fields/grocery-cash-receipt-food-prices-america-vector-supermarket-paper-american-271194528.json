@@ -1,0 +1,33 @@
+{
+  "document_id": "grocery-cash-receipt-food-prices-america-vector-supermarket-paper-american-271194528",
+  "folder_category": "supermarket",
+  "actual_category": "supermarket",
+  "model_predicted_category": null,
+  "language": "en",
+  "business_name": "SUPERMARKET",
+  "business_address": "Store #123 San Diego, CA",
+  "bill_number": null,
+  "bill_date": null,
+  "customer_name": null,
+  "items": [
+    { "description": "Large Eggs", "quantity": null, "unit_price": null, "line_total": 6.17 },
+    { "description": "Milk", "quantity": null, "unit_price": null, "line_total": 1.8 },
+    { "description": "Cottage Cheese", "quantity": null, "unit_price": null, "line_total": 1.64 },
+    { "description": "Natural Yogurt", "quantity": null, "unit_price": null, "line_total": 1.2 },
+    { "description": "Cherry Tomatoes 1lb", "quantity": null, "unit_price": null, "line_total": 3.82 },
+    { "description": "Bananas 1lb", "quantity": null, "unit_price": null, "line_total": 0.68 },
+    { "description": "Aubergine", "quantity": null, "unit_price": null, "line_total": 2.15 },
+    { "description": "Cheese Crackers", "quantity": null, "unit_price": null, "line_total": 2.44 },
+    { "description": "Chocolate Cookies", "quantity": null, "unit_price": null, "line_total": 2.29 },
+    { "description": "Canned Tuna 12pk", "quantity": null, "unit_price": null, "line_total": 11.98 },
+    { "description": "Chicken Breast", "quantity": null, "unit_price": null, "line_total": 6.79 },
+    { "description": "Toilet Paper", "quantity": null, "unit_price": null, "line_total": 8.84 },
+    { "description": "Baby Wipes", "quantity": null, "unit_price": null, "line_total": 2.99 }
+  ],
+  "subtotal": null,
+  "discount": null,
+  "tax": null,
+  "additional_charges": null,
+  "grand_total": 52.79,
+  "draft_status": "pending_manual_verification"
+}

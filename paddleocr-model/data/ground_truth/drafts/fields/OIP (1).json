@@ -1,0 +1,23 @@
+{
+  "document_id": "OIP (1)",
+  "folder_category": "hospital",
+  "actual_category": "hospital",
+  "model_predicted_category": null,
+  "language": "en",
+  "business_name": "Jeevan Hospital",
+  "business_address": "DP Road, Pune - 411056.",
+  "bill_number": "000001",
+  "bill_date": "19-Jan-2023",
+  "customer_name": "DUMMY PATIENT",
+  "items": [
+    { "description": "Room & Nursing Charges", "quantity": null, "unit_price": null, "line_total": 1650.0 },
+    { "description": "OT Charges", "quantity": null, "unit_price": null, "line_total": 1000.0 },
+    { "description": "Professional Fees", "quantity": null, "unit_price": null, "line_total": 1000.0 }
+  ],
+  "subtotal": 3650.0,
+  "discount": null,
+  "tax": null,
+  "additional_charges": null,
+  "grand_total": 3650.0,
+  "draft_status": "pending_manual_verification"
+}
