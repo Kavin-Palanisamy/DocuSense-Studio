@@ -1,0 +1,17 @@
+﻿# Node / Frontend / Backend
+node_modules/
+node_modules_bak_*/
+dist/
+server/dist/
+server/storage/
+.env
+server/.env
+*.log
+
+# Python / PaddleOCR
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+paddleocr-model/outputs/
+paddleocr-model/visualizations/
