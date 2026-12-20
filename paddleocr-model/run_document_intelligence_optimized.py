@@ -23,6 +23,7 @@ from dynamic_region_detection import (
     recover_missing_cell_with_crop,
 )
 from dynamic_table_reconstruction import recover_missing_header_with_crop, reconstruct_table_dynamic
+from category_extractors import extract_by_category
 from document_classifier import classify_document_v2
 from hybrid_v2 import bbox_center, point_in_box
 from pdf_processor import DEFAULT_MAX_PDF_PAGES, validate_and_render_pdf
@@ -198,10 +199,20 @@ def run_optimized_pipeline(
 
         merged_general: dict[str, dict] = {}
         merged_financial: dict[str, dict] = {}
+        all_normalized_tokens: list[dict] = []
+
+        # Map (page_number, reading_order) -> layout_region from reconciled_lines
+        region_lookup = {
+            (rl["page_number"], rl["reading_order"]): rl.get("layout_region", "unassigned_region")
+            for rl in reconciled_lines
+        }
 
         for pdata in per_page_data:
             pnum = pdata["page_number"]
             tokens = normalize_tokens(pdata["ocr_lines"], pdata["width"], pdata["height"])
+            for t in tokens:
+                t["layout_region"] = region_lookup.get((pnum, t.get("reading_order")), "unassigned_region")
+            all_normalized_tokens.extend(tokens)
             table_bbox = next((b["bbox"] for b in pdata["layout_blocks"] if b.get("label") == "table"), None)
             table_res = reconstruct_table_dynamic(tokens, table_bbox=table_bbox)
 
@@ -309,6 +320,13 @@ def run_optimized_pipeline(
             tables=all_tables,
             layout_blocks=all_layout_blocks,
         )
+        category_res = extract_by_category(
+            classification=classification,
+            tokens=all_normalized_tokens,
+            layout_blocks=all_layout_blocks,
+            items=extracted_items,
+            item_evidence=item_evidence,
+        )
 
         extracted_bill = {
             "page_count": page_count,
@@ -316,14 +334,22 @@ def run_optimized_pipeline(
             "general": general_values,
             "financial": financial_values,
             "items": extracted_items,
+            "category_extraction": {
+                "extractor_category": category_res["extractor_category"],
+                "fields": category_res["fields"],
+                "items": category_res["items"],
+                "validation": category_res["validation"],
+            },
         }
         (run_dir / "extracted_bill.json").write_text(json.dumps(extracted_bill, indent=2), encoding="utf-8")
+        (run_dir / "category_extraction.json").write_text(json.dumps(category_res, indent=2), encoding="utf-8")
         (run_dir / "field_evidence.json").write_text(
             json.dumps(
                 {
                     "general": merged_general,
                     "financial": merged_financial,
                     "items": item_evidence,
+                    "category_evidence": category_res["evidence"],
                     "recovered_headers": recovered_headers,
                     "recovered_cells": recovered_cells,
                 },

@@ -92,6 +92,11 @@ def detect_financial_fields_dynamic(tokens: list[dict]) -> dict[str, dict]:
         matching_labels = [t for t in tokens if re.search(pat, t["text"].strip(), re.IGNORECASE)]
 
         if field_name == "tax" and matching_labels:
+            matching_labels = [
+                lbl for lbl in matching_labels
+                if not re.search(r"\btax\s+invoice\b", lbl["text"], re.IGNORECASE)
+            ]
+        if field_name == "tax" and matching_labels:
             # Sum multiple tax lines (e.g., CGST + SGST) if present, ignoring percentage-only tokens
             tax_sum = 0.0
             tax_found = False
@@ -128,6 +133,8 @@ def detect_financial_fields_dynamic(tokens: list[dict]) -> dict[str, dict]:
                         ]
                         below_cands.sort(key=lambda t: (t["cy"] - lbl["cy"], abs(t["cx"] - lbl["cx"])))
                         for bt in below_cands:
+                            if _is_any_known_label(bt["text"]) or re.match(r"^[A-Za-z][A-Za-z\s./-]{1,30}:", bt["text"].strip()):
+                                continue
                             cand = parse_number(bt["text"])
                             if cand is not None:
                                 v = cand
