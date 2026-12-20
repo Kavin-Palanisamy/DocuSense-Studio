@@ -64,6 +64,53 @@ export interface FinancialValidationSummary {
   discrepancies?: string[];
 }
 
+export interface DocumentClassificationSummary {
+  documentType: string;
+  classificationConfidence: number;
+  needsManualReview: boolean;
+  uncertaintyReason?: string | null;
+  supportingEvidence?: {
+    matched_keywords?: string[];
+    matched_labels?: string[];
+    structural_signals?: string[];
+    score?: number;
+  };
+}
+
+export interface CategoryFieldEvidence {
+  value: unknown;
+  rawText: string | null;
+  confidence: number | null;
+  bbox: number[][] | null;
+  sourceRegion: string | null;
+  extractionMethod: string;
+  validationStatus: string;
+  needsManualReview: boolean;
+}
+
+export interface CategoryLineItem {
+  page_number?: number;
+  row?: number;
+  sl?: string | null;
+  description?: string | null;
+  quantity?: number | null;
+  unit_price?: number | null;
+  line_total?: number | null;
+  math_valid?: boolean;
+}
+
+export interface CategoryExtractionData {
+  extractorCategory: string;
+  fields: Record<string, unknown>;
+  items: CategoryLineItem[];
+  evidence: Record<string, CategoryFieldEvidence>;
+  validation: {
+    status: 'passed' | 'needs_review';
+    checks: Record<string, unknown>;
+    discrepancies: string[];
+  };
+}
+
 export interface AnalysisResult {
   status: 'idle' | 'analyzing' | 'unconnected' | 'succeeded' | 'failed';
   modelId: AnalyzerId;
@@ -71,6 +118,8 @@ export interface AnalysisResult {
   fields?: ExtractedField[];
   tables?: ExtractedTable[];
   financialValidation?: FinancialValidationSummary;
+  classification?: DocumentClassificationSummary;
+  categoryExtraction?: CategoryExtractionData;
   processingMetrics?: Record<string, unknown>;
   rawJson?: Record<string, unknown>;
   errorMessage?: string;

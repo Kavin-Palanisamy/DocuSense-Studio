@@ -1,6 +1,11 @@
+import { getCsrfToken, notifyUnauthorized } from './authApi';
 import type {
   AnalysisResult,
   AnalyzerId,
+  CategoryExtractionData,
+  CategoryFieldEvidence,
+  CategoryLineItem,
+  DocumentClassificationSummary,
   ExtractedField,
   ExtractedTable,
   FinancialValidationSummary,
@@ -10,6 +15,7 @@ export interface HealthResponse {
   ok: boolean;
   engine?: string;
   pythonAvailable?: boolean;
+  databaseConnected?: boolean;
   azureConfigured: boolean;
 }
 
@@ -31,9 +37,12 @@ export async function submitDocumentAnalysis(
 
   const res = await fetch('/api/analyze', {
     method: 'POST',
+    credentials: 'include',
+    headers: { 'X-CSRF-Token': getCsrfToken() },
     body: formData,
   });
 
+  if (res.status === 401) notifyUnauthorized();
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Upload failed (${res.status})`);
@@ -50,7 +59,10 @@ export async function pollDocumentAnalysis(jobId: string): Promise<{
   result?: Record<string, unknown>;
   error?: string;
 }> {
-  const res = await fetch(`/api/analyze/${encodeURIComponent(jobId)}`);
+  const res = await fetch(`/api/analyze/${encodeURIComponent(jobId)}`, {
+    credentials: 'include',
+  });
+  if (res.status === 401) notifyUnauthorized();
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Polling failed (${res.status})`);
@@ -87,24 +99,100 @@ export function mapLocalResultToAnalysisResult(
   }
 
   const extractedBill = (rawResponse.extractedBill ?? {}) as {
-    classification?: { predicted_category?: string; uncertain?: boolean };
+    classification?: {
+      document_type?: string;
+      predicted_category?: string;
+      classification_confidence?: number;
+      needs_manual_review?: boolean;
+      uncertain?: boolean;
+      uncertainty_reason?: string | null;
+      supporting_evidence?: {
+        matched_keywords?: string[];
+        matched_labels?: string[];
+        structural_signals?: string[];
+        score?: number;
+      };
+    };
     general?: Record<string, unknown>;
     financial?: Record<string, unknown>;
-    items?: Array<{
-      row: number;
-      sl: string | null;
-      description: string | null;
-      quantity: number | null;
-      unit_price: number | null;
-      line_total: number | null;
-      math_valid: boolean;
-    }>;
+    items?: CategoryLineItem[];
+    category_extraction?: {
+      extractor_category?: string;
+      fields?: Record<string, unknown>;
+      items?: CategoryLineItem[];
+      validation?: {
+        status?: 'passed' | 'needs_review';
+        checks?: Record<string, unknown>;
+        discrepancies?: string[];
+      };
+    };
   };
 
   const fieldEvidence = (rawResponse.fieldEvidence ?? {}) as {
     general?: Record<string, { value?: unknown; confidence?: number | null }>;
     financial?: Record<string, { value?: unknown; confidence?: number | null }>;
+    category_evidence?: Record<string, Record<string, unknown>>;
   };
+
+  const rawClf = extractedBill.classification;
+  const classification: DocumentClassificationSummary | undefined = rawClf
+    ? {
+        documentType: String(rawClf.document_type ?? rawClf.predicted_category ?? 'unknown_document'),
+        classificationConfidence:
+          typeof rawClf.classification_confidence === 'number' ? rawClf.classification_confidence : 0,
+        needsManualReview: Boolean(rawClf.needs_manual_review ?? rawClf.uncertain),
+        uncertaintyReason: rawClf.uncertainty_reason ?? null,
+        supportingEvidence: rawClf.supporting_evidence,
+      }
+    : undefined;
+
+  const rawCatExt = (rawResponse.categoryExtraction ??
+    (extractedBill.category_extraction
+      ? {
+          ...extractedBill.category_extraction,
+          evidence: fieldEvidence.category_evidence ?? {},
+        }
+      : null)) as {
+    extractor_category?: string;
+    fields?: Record<string, unknown>;
+    items?: CategoryLineItem[];
+    evidence?: Record<string, Record<string, unknown>>;
+    validation?: {
+      status?: 'passed' | 'needs_review';
+      checks?: Record<string, unknown>;
+      discrepancies?: string[];
+    };
+  } | null;
+
+  let categoryExtraction: CategoryExtractionData | undefined;
+  if (rawCatExt && rawCatExt.extractor_category) {
+    const mappedEvidence: Record<string, CategoryFieldEvidence> = {};
+    for (const [k, ev] of Object.entries(rawCatExt.evidence ?? {})) {
+      mappedEvidence[k] = {
+        value: ev.value ?? null,
+        rawText: typeof ev.raw_text === 'string' ? ev.raw_text : null,
+        confidence: typeof ev.confidence === 'number' ? ev.confidence : null,
+        bbox: Array.isArray(ev.bbox) ? (ev.bbox as number[][]) : null,
+        sourceRegion: typeof ev.source_region === 'string' ? ev.source_region : null,
+        extractionMethod: typeof ev.extraction_method === 'string' ? ev.extraction_method : 'none',
+        validationStatus: typeof ev.validation_status === 'string' ? ev.validation_status : 'not_present',
+        needsManualReview: Boolean(ev.needs_manual_review),
+      };
+    }
+    categoryExtraction = {
+      extractorCategory: rawCatExt.extractor_category,
+      fields: rawCatExt.fields ?? {},
+      items: Array.isArray(rawCatExt.items) ? rawCatExt.items : [],
+      evidence: mappedEvidence,
+      validation: {
+        status: rawCatExt.validation?.status === 'passed' ? 'passed' : 'needs_review',
+        checks: rawCatExt.validation?.checks ?? {},
+        discrepancies: Array.isArray(rawCatExt.validation?.discrepancies)
+          ? rawCatExt.validation.discrepancies
+          : [],
+      },
+    };
+  }
 
   const fields: ExtractedField[] = [];
   if (extractedBill.classification?.predicted_category) {
@@ -203,6 +291,8 @@ export function mapLocalResultToAnalysisResult(
     fields,
     tables,
     financialValidation,
+    classification,
+    categoryExtraction,
     processingMetrics: (rawResponse.processingMetrics ?? undefined) as Record<string, unknown> | undefined,
     rawJson: rawResponse,
   };
@@ -240,7 +330,8 @@ export async function fetchScanHistory(params: {
   if (params.category && params.category !== 'all') qs.set('category', params.category);
   if (params.date) qs.set('date', params.date);
 
-  const res = await fetch(`/api/history?${qs.toString()}`);
+  const res = await fetch(`/api/history?${qs.toString()}`, { credentials: 'include' });
+  if (res.status === 401) notifyUnauthorized();
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Failed to load scan history (${res.status})`);
@@ -254,7 +345,8 @@ export async function fetchScanHistoryById(id: string): Promise<{
   rawResultJson: Record<string, unknown> | null;
   document: { originalFilename: string; mimeType: string; pageCount: number };
 }> {
-  const res = await fetch(`/api/history/${encodeURIComponent(id)}`);
+  const res = await fetch(`/api/history/${encodeURIComponent(id)}`, { credentials: 'include' });
+  if (res.status === 401) notifyUnauthorized();
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Failed to load scan (${res.status})`);
@@ -263,7 +355,12 @@ export async function fetchScanHistoryById(id: string): Promise<{
 }
 
 export async function deleteScanHistoryById(id: string): Promise<void> {
-  const res = await fetch(`/api/history/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  const res = await fetch(`/api/history/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers: { 'X-CSRF-Token': getCsrfToken() },
+  });
+  if (res.status === 401) notifyUnauthorized();
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new Error(data.error || `Failed to delete scan (${res.status})`);

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0F6CBD" />
+    <title>Offline — DocuSense Spend</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        background: #f5f5f5;
+        color: #242424;
+        display: flex;
+        min-height: 100vh;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        box-sizing: border-box;
+      }
+      .card {
+        max-width: 440px;
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid #e0e0e0;
+        border-radius: 12px;
+        padding: 28px 24px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        color: #0f6cbd;
+      }
+      p {
+        margin: 0 0 12px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #424242;
+      }
+      ul {
+        margin: 0 0 20px;
+        padding-left: 18px;
+        font-size: 13px;
+        line-height: 1.6;
+        color: #616161;
+      }
+      button {
+        width: 100%;
+        min-height: 48px;
+        border: none;
+        border-radius: 8px;
+        background: #0f6cbd;
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>You're currently offline.</h1>
+      <p>DocuSense Spend cannot reach the server right now.</p>
+      <ul>
+        <li>Previously cached application resources may remain available.</li>
+        <li>OCR processing requires backend connectivity.</li>
+        <li>Saving expenses requires server connectivity.</li>
+        <li>Unsaved expenses are not confirmed.</li>
+      </ul>
+      <button type="button" onclick="window.location.reload()">Retry Connection</button>
+    </main>
+  </body>
+</html>

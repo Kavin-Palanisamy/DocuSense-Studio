@@ -25,6 +25,7 @@ import {
   ChevronRight20Regular,
 } from '@fluentui/react-icons';
 import type { AnalysisResult } from '../../types/document';
+import { DocumentDetailsView, formatCategoryLabel } from './DocumentDetailsView';
 
 const useStyles = makeStyles({
   panel: {
@@ -82,7 +83,7 @@ interface ResultsPanelProps {
 
 export const ResultsPanel: React.FC<ResultsPanelProps> = ({ result, hasDocument }) => {
   const styles = useStyles();
-  const [activeTab, setActiveTab] = useState<'content' | 'fields' | 'tables' | 'json'>('content');
+  const [activeTab, setActiveTab] = useState<'content' | 'details' | 'fields' | 'tables' | 'json'>('content');
   const [copied, setCopied] = useState(false);
   const [jsonExpanded, setJsonExpanded] = useState(true);
 
@@ -136,10 +137,53 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({ result, hasDocument 
         style={{ borderBottom: `1px solid ${tokens.colorNeutralStroke2}`, padding: '0 12px' }}
       >
         <Tab value="content">Content</Tab>
+        <Tab value="details">Document Details</Tab>
         <Tab value="fields">Fields</Tab>
         <Tab value="tables">Tables</Tab>
         <Tab value="json">JSON</Tab>
       </TabList>
+
+      {result.status === 'succeeded' && result.classification && (
+        <div
+          style={{
+            padding: '10px 16px',
+            borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+            backgroundColor: tokens.colorNeutralBackground2,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Text size={200} style={{ color: tokens.colorNeutralForeground3 }}>
+                Detected Category:
+              </Text>
+              <Badge appearance="filled" color={result.classification.documentType === 'unknown_document' ? 'warning' : 'brand'}>
+                {formatCategoryLabel(result.classification.documentType)}
+              </Badge>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Text size={200} style={{ color: tokens.colorNeutralForeground3 }}>
+                Classifier Confidence:
+              </Text>
+              <Badge appearance="tint" color={result.classification.classificationConfidence >= 0.45 ? 'success' : 'warning'}>
+                {(result.classification.classificationConfidence * 100).toFixed(1)}%
+              </Badge>
+            </div>
+          </div>
+          {result.classification.needsManualReview && (
+            <MessageBar intent="warning">
+              <MessageBarBody>
+                <MessageBarTitle>Manual Review Recommended</MessageBarTitle>
+                {result.classification.uncertaintyReason
+                  ? `Classification uncertain: ${result.classification.uncertaintyReason}.`
+                  : 'Document classification confidence is below threshold.'}
+              </MessageBarBody>
+            </MessageBar>
+          )}
+        </div>
+      )}
 
       <div className={styles.body}>
         {result.status === 'analyzing' && (
@@ -208,6 +252,14 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({ result, hasDocument 
                 'Extracted text will appear here once processing completes.'}
             </pre>
           </div>
+        )}
+
+        {activeTab === 'details' && result.status !== 'idle' && result.status !== 'analyzing' && (
+          <DocumentDetailsView
+            classification={result.classification}
+            categoryExtraction={result.categoryExtraction}
+            content={result.content}
+          />
         )}
 
         {activeTab === 'fields' && result.status !== 'idle' && result.status !== 'analyzing' && (
