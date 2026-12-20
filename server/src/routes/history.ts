@@ -1,6 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { Router, Request, Response } from 'express';
+import { Router, Response } from 'express';
+import {
+  requireAuth,
+  requireCsrf,
+  type AuthenticatedRequest,
+} from '../middleware/authMiddleware.js';
 import {
   deleteScanHistoryById,
   getScanHistoryById,
@@ -9,14 +14,15 @@ import {
 } from '../services/historyService.js';
 
 const router = Router();
+router.use('/history', requireAuth);
 
-router.get('/history', async (req: Request, res: Response) => {
+router.get('/history', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const search = typeof req.query.search === 'string' ? req.query.search : undefined;
     const category = typeof req.query.category === 'string' ? req.query.category : undefined;
     const date = typeof req.query.date === 'string' ? req.query.date : undefined;
 
-    const scans = await listScanHistory({ search, category, date });
+    const scans = await listScanHistory({ search, category, date, userId: req.authUser!.id });
     res.json({ scans });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to fetch scan history';
@@ -30,9 +36,9 @@ router.get('/history', async (req: Request, res: Response) => {
   }
 });
 
-router.get('/history/:id', async (req: Request, res: Response) => {
+router.get('/history/:id', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const scan = await getScanHistoryById(String(req.params.id));
+    const scan = await getScanHistoryById(String(req.params.id), req.authUser!.id);
     if (!scan) {
       res.status(404).json({ error: 'Scan record not found.' });
       return;
@@ -44,9 +50,9 @@ router.get('/history/:id', async (req: Request, res: Response) => {
   }
 });
 
-router.get('/history/:id/file', async (req: Request, res: Response) => {
+router.get('/history/:id/file', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const scan = await getScanHistoryById(String(req.params.id));
+    const scan = await getScanHistoryById(String(req.params.id), req.authUser!.id);
     if (!scan) {
       res.status(404).json({ error: 'Scan record not found.' });
       return;
@@ -58,6 +64,8 @@ router.get('/history/:id/file', async (req: Request, res: Response) => {
       return;
     }
     res.setHeader('Content-Type', scan.document.mimeType);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.sendFile(fullPath);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to load document file';
@@ -65,9 +73,9 @@ router.get('/history/:id/file', async (req: Request, res: Response) => {
   }
 });
 
-router.delete('/history/:id', async (req: Request, res: Response) => {
+router.delete('/history/:id', requireCsrf, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const deleted = await deleteScanHistoryById(String(req.params.id));
+    const deleted = await deleteScanHistoryById(String(req.params.id), req.authUser!.id);
     if (!deleted) {
       res.status(404).json({ error: 'Scan record not found.' });
       return;

@@ -4,8 +4,12 @@ import fs from 'fs';
 import path from 'path';
 import { persistScanToDatabase, STORAGE_DOCUMENTS_DIR } from './historyService.js';
 
-const PADDLE_MODEL_DIR = process.env.PADDLE_MODEL_DIR || 'C:\\Users\\kavin\\.gemini\\antigravity\\scratch\\paddleocr-model';
-const PYTHON_EXE = process.env.PADDLE_PYTHON_EXE || path.join(PADDLE_MODEL_DIR, '.venv', 'Scripts', 'python.exe');
+const PADDLE_MODEL_DIR = path.resolve(
+  process.env.PADDLE_MODEL_DIR || 'C:\\Users\\kavin\\.gemini\\antigravity\\scratch\\paddleocr-model'
+);
+const PYTHON_EXE = path.resolve(
+  process.env.PADDLE_PYTHON_EXE || path.join(PADDLE_MODEL_DIR, '.venv', 'Scripts', 'python.exe')
+);
 const ENGINE_SCRIPT = path.join(PADDLE_MODEL_DIR, 'run_document_intelligence_optimized.py');
 const TEMP_UPLOAD_DIR = path.join(PADDLE_MODEL_DIR, 'outputs', 'api_temp_uploads');
 const API_ARTIFACTS_DIR = path.join(PADDLE_MODEL_DIR, 'outputs', 'api_runs');
@@ -13,6 +17,7 @@ const PROCESS_TIMEOUT_MS = Number(process.env.PROCESS_TIMEOUT_MS || 240_000);
 
 export interface LocalAnalysisJob {
   jobId: string;
+  userId?: string;
   modelId: string;
   status: 'running' | 'succeeded' | 'failed';
   createdAt: number;
@@ -62,7 +67,30 @@ function readJsonSafe(filePath: string): unknown {
   return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
 }
 
+export function assembleLocalResultPayload(runDir: string, modelId: string): Record<string, unknown> {
+  const ocrResults = readJsonSafe(path.join(runDir, 'ocr_results.json'));
+  const extractedBill = readJsonSafe(path.join(runDir, 'extracted_bill.json'));
+  const categoryExtraction = readJsonSafe(path.join(runDir, 'category_extraction.json'));
+  const fieldEvidence = readJsonSafe(path.join(runDir, 'field_evidence.json'));
+  const financialValidation = readJsonSafe(path.join(runDir, 'financial_validation.json'));
+  const processingMetrics = readJsonSafe(path.join(runDir, 'processing_metrics.json'));
+  const tableResults = readJsonSafe(path.join(runDir, 'table_results.json'));
+
+  return {
+    engine: 'paddleocr-local-optimized',
+    modelId,
+    ocrResults,
+    extractedBill,
+    categoryExtraction,
+    fieldEvidence,
+    financialValidation,
+    processingMetrics,
+    tableResults,
+  };
+}
+
 export function startLocalAnalysisJob(params: {
+  userId?: string;
   fileBuffer: Buffer;
   verifiedExt: string;
   modelId: string;
@@ -80,6 +108,7 @@ export function startLocalAnalysisJob(params: {
   const fileHash = crypto.createHash('sha256').update(params.fileBuffer).digest('hex');
   const job: LocalAnalysisJob = {
     jobId,
+    userId: params.userId,
     modelId: params.modelId,
     status: 'running',
     createdAt: Date.now(),
@@ -157,23 +186,7 @@ export function startLocalAnalysisJob(params: {
     const relOrAbs = match[1].trim();
     const runDir = path.isAbsolute(relOrAbs) ? relOrAbs : path.join(PADDLE_MODEL_DIR, relOrAbs);
 
-    const ocrResults = readJsonSafe(path.join(runDir, 'ocr_results.json'));
-    const extractedBill = readJsonSafe(path.join(runDir, 'extracted_bill.json'));
-    const fieldEvidence = readJsonSafe(path.join(runDir, 'field_evidence.json'));
-    const financialValidation = readJsonSafe(path.join(runDir, 'financial_validation.json'));
-    const processingMetrics = readJsonSafe(path.join(runDir, 'processing_metrics.json'));
-    const tableResults = readJsonSafe(path.join(runDir, 'table_results.json'));
-
-    const resultPayload: Record<string, unknown> = {
-      engine: 'paddleocr-local-optimized',
-      modelId: params.modelId,
-      ocrResults,
-      extractedBill,
-      fieldEvidence,
-      financialValidation,
-      processingMetrics,
-      tableResults,
-    };
+    const resultPayload = assembleLocalResultPayload(runDir, params.modelId);
 
     try {
       job.persisted = await persistScanToDatabase({
@@ -185,6 +198,7 @@ export function startLocalAnalysisJob(params: {
         fileHash,
         storedFilename,
         result: resultPayload,
+        userId: params.userId,
       });
     } catch {
       job.persisted = false;

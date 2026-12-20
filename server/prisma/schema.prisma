@@ -8,13 +8,30 @@ datasource db {
 }
 
 model User {
-  id        String     @id @default(uuid())
-  email     String     @unique
-  name      String?
-  role      String     @default("user")
-  createdAt DateTime   @default(now())
-  documents Document[]
-  scanJobs  ScanJob[]
+  id           String        @id @default(uuid())
+  email        String        @unique
+  name         String?
+  passwordHash String?
+  role         String        @default("user")
+  createdAt    DateTime      @default(now())
+  documents    Document[]
+  scanJobs     ScanJob[]
+  expenses     Expense[]
+  sessions     AuthSession[]
+}
+
+model AuthSession {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  rememberMe Boolean   @default(false)
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Document {
@@ -118,4 +135,46 @@ model ProcessingHistory {
   createdAt DateTime @default(now())
 
   @@index([scanJobId, createdAt])
+}
+
+model Expense {
+  id                        String              @id @default(uuid())
+  userId                    String
+  user                      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  merchant                  String
+  expenseDate               String
+  category                  String
+  amountMinor               Int
+  currency                  String              @default("INR")
+  invoiceNumber             String?
+  documentType              String?
+  classificationConfidence  Float?
+  ocrConfidence             Float?
+  reviewStatus              String              @default("verified")
+  needsManualReview         Boolean             @default(false)
+  financialValidationStatus String?
+  discrepanciesJson         Json?
+  extractedData             Json?
+  createdAt                 DateTime            @default(now())
+  updatedAt                 DateTime            @updatedAt
+  attachments               ReceiptAttachment[]
+
+  @@index([userId, expenseDate])
+  @@index([userId, category])
+  @@index([merchant])
+}
+
+model ReceiptAttachment {
+  id               String   @id @default(uuid())
+  expenseId        String
+  expense          Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  storedFileName   String
+  originalFileName String
+  mimeType         String
+  sha256Hash       String
+  fileSizeBytes    Int
+  createdAt        DateTime @default(now())
+
+  @@index([expenseId])
+  @@index([sha256Hash])
 }

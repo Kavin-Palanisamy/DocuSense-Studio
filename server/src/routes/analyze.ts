@@ -3,6 +3,12 @@ import multer from 'multer';
 import { z } from 'zod';
 import { checkDatabaseHealth } from '../db/prisma.js';
 import {
+  createAuthRateLimiter,
+  requireAuth,
+  requireCsrf,
+  type AuthenticatedRequest,
+} from '../middleware/authMiddleware.js';
+import {
   detectFileTypeFromSignature,
   getLocalAnalysisJob,
   isPaddleOcrAvailable,
@@ -10,6 +16,7 @@ import {
 } from '../services/paddleOcrService.js';
 
 const router = Router();
+const ocrRateLimiter = createAuthRateLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: 30 });
 
 const ALLOWED_MIME_TYPES = new Set([
   'application/pdf',
@@ -43,7 +50,7 @@ router.get('/health', async (_req: Request, res: Response) => {
   });
 });
 
-router.post('/analyze', upload.single('file'), (req: Request, res: Response) => {
+router.post('/analyze', requireAuth, requireCsrf, ocrRateLimiter, upload.single('file'), (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.file) {
       res.status(400).json({ error: 'No document file uploaded.' });
@@ -77,6 +84,7 @@ router.post('/analyze', upload.single('file'), (req: Request, res: Response) => 
     }
 
     const job = startLocalAnalysisJob({
+      userId: req.authUser!.id,
       fileBuffer: req.file.buffer,
       verifiedExt,
       modelId: parsed.data.modelId,
@@ -96,11 +104,11 @@ router.post('/analyze', upload.single('file'), (req: Request, res: Response) => 
   }
 });
 
-router.get('/analyze/:jobId', (req: Request, res: Response) => {
+router.get('/analyze/:jobId', requireAuth, (req: AuthenticatedRequest, res: Response) => {
   const jobId = String(req.params.jobId);
   const job = getLocalAnalysisJob(jobId);
 
-  if (!job) {
+  if (!job || (job.userId && job.userId !== req.authUser!.id)) {
     res.status(404).json({ error: 'Analysis job not found.' });
     return;
   }
