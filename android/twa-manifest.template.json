@@ -1,0 +1,45 @@
+{
+  "packageId": "com.docusense.spend",
+  "host": "YOUR_CONFIGURED_DOMAIN",
+  "name": "DocuSense Spend",
+  "launcherName": "DocuSense",
+  "display": "standalone",
+  "themeColor": "#0F6CBD",
+  "themeColorDark": "#0F6CBD",
+  "navigationColor": "#FFFFFF",
+  "navigationColorDark": "#1F1F1F",
+  "navigationDividerColor": "#E0E0E0",
+  "navigationDividerColorDark": "#333333",
+  "backgroundColor": "#F5F5F5",
+  "enableNotifications": false,
+  "startUrl": "/overview",
+  "iconUrl": "https://YOUR_CONFIGURED_DOMAIN/icons/icon-512.png",
+  "maskableIconUrl": "https://YOUR_CONFIGURED_DOMAIN/icons/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "C:/Users/kavin/.docusense-signing/docusense-release.keystore",
+    "alias": "docusense-release"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Scan Receipt",
+      "shortName": "Scan",
+      "url": "/add-expense",
+      "chosenIconUrl": "https://YOUR_CONFIGURED_DOMAIN/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://YOUR_CONFIGURED_DOMAIN/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 21,
+  "orientation": "portrait-primary"
+}

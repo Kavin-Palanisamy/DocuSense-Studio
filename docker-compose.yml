@@ -1,40 +1,69 @@
 services:
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: docusense
-      POSTGRES_PASSWORD: docusense_password
-      POSTGRES_DB: docusense
+      POSTGRES_USER: ${POSTGRES_USER:-docusense_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in root .env}
+      POSTGRES_DB: ${POSTGRES_DB:-docusense}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U docusense"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-docusense_owner} -d ${POSTGRES_DB:-docusense}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
+  # Single-instance backend+frontend container (in-memory OCR job queue & auth rate limiter)
   docusense:
     build:
       context: ..
       dockerfile: doc-intelligence-studio/Dockerfile
-    ports:
-      - "3001:3001"
+    restart: unless-stopped
+    expose:
+      - "3001"
     environment:
+      NODE_ENV: production
       PORT: 3001
-      DATABASE_URL: postgresql://docusense:docusense_password@postgres:5432/docusense?schema=public
-      CORS_ORIGIN: http://localhost:3001
+      # Runtime connection MUST use the least-privilege docusense_app role (non-superuser)
+      DATABASE_URL: postgresql://${APP_DB_USER:-docusense_app}:${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in root .env}@postgres:5432/${POSTGRES_DB:-docusense}?schema=public
+      MIGRATION_DATABASE_URL: postgresql://${POSTGRES_USER:-docusense_owner}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in root .env}@postgres:5432/${POSTGRES_DB:-docusense}?schema=public
+      CORS_ORIGIN: ${CORS_ORIGIN:?Set CORS_ORIGIN (e.g. https://staging.example.com)}
       DOCUMENT_STORAGE_DIR: /app/storage/documents
       PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK: "True"
+      PROCESS_TIMEOUT_MS: ${PROCESS_TIMEOUT_MS:-240000}
+      ANDROID_PACKAGE_ID: ${ANDROID_PACKAGE_ID:-com.docusense.spend}
+      ANDROID_SHA256_FINGERPRINT: ${ANDROID_SHA256_FINGERPRINT:-}
     volumes:
-      - document_storage:/app/storage/documents
+      - app_storage:/app/storage
       - paddle_models:/root/.paddlex
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3001/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - docusense
 
 volumes:
   postgres_data:
-  document_storage:
+  app_storage:
   paddle_models:
+  caddy_data:
+  caddy_config:

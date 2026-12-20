@@ -1,17 +1,19 @@
-﻿# Node / Frontend / Backend
-node_modules/
-node_modules_bak_*/
-dist/
-server/dist/
-server/storage/
+node_modules
+dist
 .env
 server/.env
+server/dist
+server/storage
+test-results
+playwright-report
+e2e/screenshots
 *.log
+*.keystore
+*.jks
+signing.properties
+android/keys/
+android/*.apk
+android/*.aab
+android/app/build/
 
-# Python / PaddleOCR
-.venv/
-__pycache__/
-*.pyc
-*.pyo
-paddleocr-model/outputs/
-paddleocr-model/visualizations/
+node_modules_bak_*
